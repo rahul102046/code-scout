@@ -1,107 +1,50 @@
-import os
+"""Store Markdown notes in the local notes directory."""
 
-NOTES_DIR = "notes"
+from pathlib import Path
 
-# Create the notes directory if it doesn't exist
-os.makedirs(NOTES_DIR, exist_ok=True)
+NOTES_DIR = Path("notes")
+
+
+def _note_path(filename: str) -> Path:
+    path = NOTES_DIR / filename
+    if path.suffix != ".md" or path.name != filename or path.is_symlink():
+        raise ValueError("Use a Markdown filename within the notes directory.")
+    return path
 
 
 def save_note(title: str, content: str) -> dict:
-    """
-    Save a note as a Markdown file.
-    """
-
-    filename = title.lower().replace(" ", "_") + ".md"
-    filepath = os.path.join(NOTES_DIR, filename)
-
+    """Save a note, replacing any previous note with the same filename."""
     try:
-        with open(filepath, "w", encoding="utf-8") as f:
-            f.write(content)
-
-        return {
-            "message": "Note saved successfully.",
-            "filename": filename,
-        }
-
-    except Exception as e:
-        return {"error": str(e)}
+        path = _note_path(title.lower().replace(" ", "_") + ".md")
+        NOTES_DIR.mkdir(exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+        return {"message": "Note saved successfully.", "filename": path.name}
+    except (OSError, ValueError) as exc:
+        return {"error": str(exc)}
 
 
 def search_notes(query: str) -> dict:
-    """
-    Search notes by filename or content.
-    """
-
+    """Search local note names and contents, ignoring case."""
+    matches = []
+    term = query.casefold()
     try:
-        matches = []
-
-        for filename in os.listdir(NOTES_DIR):
-
-            if not filename.endswith(".md"):
+        for path in sorted(NOTES_DIR.glob("*.md")):
+            if path.is_symlink() or not path.is_file():
                 continue
-
-            filepath = os.path.join(NOTES_DIR, filename)
-
-            with open(filepath, "r", encoding="utf-8") as f:
-                content = f.read()
-
             if (
-                query.lower() in filename.lower()
-                or query.lower() in content.lower()
+                term in path.name.casefold()
+                or term in path.read_text(encoding="utf-8").casefold()
             ):
-                matches.append(filename)
-
+                matches.append(path.name)
         return {"notes": matches}
-
-    except Exception as e:
-        return {"error": str(e)}
+    except (OSError, ValueError) as exc:
+        return {"error": str(exc)}
 
 
 def read_note(filename: str) -> dict:
-    """
-    Read a saved note.
-    """
-
-    filepath = os.path.join(NOTES_DIR, filename)
-
+    """Read a saved Markdown note."""
     try:
-        with open(filepath, "r", encoding="utf-8") as f:
-            content = f.read()
-
-        return {
-            "filename": filename,
-            "content": content,
-        }
-
-    except Exception as e:
-        return {"error": str(e)}
-
-
-if __name__ == "__main__":
-
-    print("=" * 60)
-    print("SAVE")
-    print("=" * 60)
-
-    print(
-        save_note(
-            "FlashAttention",
-            "# FlashAttention\n\nFlashAttention is an IO-aware attention algorithm.",
-        )
-    )
-
-    print()
-
-    print("=" * 60)
-    print("SEARCH")
-    print("=" * 60)
-
-    print(search_notes("attention"))
-
-    print()
-
-    print("=" * 60)
-    print("READ")
-    print("=" * 60)
-
-    print(read_note("flashattention.md"))
+        content = _note_path(filename).read_text(encoding="utf-8")
+        return {"filename": filename, "content": content}
+    except (OSError, ValueError) as exc:
+        return {"error": str(exc)}

@@ -1,39 +1,21 @@
+"""Search via Serper and extract text from web pages."""
+
 import os
+
 import requests
-from dotenv import load_dotenv
 import trafilatura
 
-load_dotenv()
 
-SERPER_API_KEY = os.getenv("SERPER_API_KEY")
 def web_search(query: str) -> dict:
-    """
-    Search the web and return the top search results.
-
-    Use this tool once to gather information.
-    After receiving the results, analyze them and produce the final answer instead of searching repeatedly.
-
-    Returns:
-        {
-            "results": [
-                {
-                    "title": "...",
-                    "url": "...",
-                    "snippet": "..."
-                }
-            ]
-        }
-
-    On failure:
-        {
-            "error": "..."
-        }
-    """
+    """Return up to five organic results for a query."""
+    api_key = os.getenv("SERPER_API_KEY", "").strip()
+    if not api_key:
+        return {"error": "Set SERPER_API_KEY to enable web search."}
 
     url = "https://google.serper.dev/search"
 
     headers = {
-        "X-API-KEY": SERPER_API_KEY,
+        "X-API-KEY": api_key,
         "Content-Type": "application/json",
     }
 
@@ -48,7 +30,7 @@ def web_search(query: str) -> dict:
             json=payload,
             timeout=10,
         )
-        
+
         response.raise_for_status()
 
         data = response.json()
@@ -67,11 +49,14 @@ def web_search(query: str) -> dict:
         return {"results": results}
 
     except requests.exceptions.RequestException as e:
-        return {"error": f"Web search failed: {str(e)}"}
+        return {"error": f"Web search failed: {e}"}
 
     except ValueError:
         return {"error": "Invalid JSON response from Serper API."}
+
+
 def web_fetch(url: str) -> dict:
+    """Download a page and extract its main text."""
     try:
         response = requests.get(url, timeout=10)
 

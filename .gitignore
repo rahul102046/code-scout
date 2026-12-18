@@ -1,0 +1,20 @@
+# Local credentials and saved notes
+.env
+.env.*
+!.env.example
+notes/
+
+# Python environments, caches and tooling
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store

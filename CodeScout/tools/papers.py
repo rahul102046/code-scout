@@ -4,27 +4,7 @@ HF_PAPERS_URL = "https://huggingface.co/api/papers/search"
 
 
 def paper_search(query: str, limit: int = 5) -> dict:
-    """
-    Search Hugging Face Papers.
-
-    Returns:
-    {
-        "papers": [
-            {
-                "title": "...",
-                "arxiv_id": "...",
-                "authors": [...],
-                "abstract": "..."
-            }
-        ]
-    }
-
-    or
-
-    {
-        "error": "..."
-    }
-    """
+    """Search Hugging Face Papers."""
 
     try:
         response = requests.get(
@@ -61,21 +41,10 @@ def paper_search(query: str, limit: int = 5) -> dict:
 
     except requests.exceptions.RequestException as e:
         return {"error": str(e)}
+
+
 def read_paper(arxiv_id: str) -> dict:
-    """
-    Read a paper from Hugging Face Papers as Markdown.
-
-    Returns:
-    {
-        "content": "..."
-    }
-
-    or
-
-    {
-        "error": "..."
-    }
-    """
+    """Read a paper from Hugging Face Papers as Markdown."""
 
     try:
         url = f"https://huggingface.co/papers/{arxiv_id}.md"
